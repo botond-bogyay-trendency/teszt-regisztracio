@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TESZT — Bejelentkezés</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════════════
+   TESZT — Bejelentkezés
+   Design canvas (Figma-szerű vászon) + mobil bejelentkezés képernyők
+   Design tokenek a "TESZT Regisztráció prototípus" fájlból átvéve.
+   ══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Brand / interaction */
+  --blue:        rgb(77,151,255);
+  --blue-weak:   rgb(204,225,255);
+  --green:       rgb(52,168,83);
+  --red:         rgb(217,48,37);
+  --red-weak:    rgb(252,232,230);
+
+  /* Neutrals */
+  --ink:         rgb(0,0,0);
+  --ink-1:       rgb(26,26,26);
+  --ink-2:       rgb(102,102,102);
+  --ink-3:       rgb(179,179,179);
+  --line:        rgb(191,191,191);
+  --line-weak:   rgb(229,229,229);
+  --fill-weak:   rgb(242,242,242);
+  --white:       #ffffff;
+
+  /* Canvas chrome (Figma-szerű sötét UI) */
+  --ui-bg:       #1e1e1e;
+  --ui-panel:    #2c2c2c;
+  --ui-panel-2:  #383838;
+  --ui-border:   #3d3d3d;
+  --ui-text:     #e6e6e6;
+  --ui-text-2:   #9b9b9b;
+  --ui-accent:   #4d97ff;
+
+  --radius:      8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── App shell ──────────────────────────────────────────────── */
+.app { display: flex; flex-direction: column; height: 100vh; }
+
+.toolbar {
+  height: 48px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--ui-panel);
+  border-bottom: 1px solid var(--ui-border);
+  font-size: 12px;
+  z-index: 30;
+}
+.tb-mark {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  display: flex; align-items: center; justify-content: center;
+  flex: none;
+}
+.tb-file { font-weight: 600; }
+.tb-file span { color: var(--ui-text-2); font-weight: 400; }
+.tb-spacer { flex: 1; }
+.tb-group {
+  display: flex; align-items: center; gap: 2px;
+  background: var(--ui-panel-2);
+  border-radius: 6px;
+  padding: 2px;
+}
+.tb-btn {
+  height: 24px;
+  min-width: 26px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--ui-text);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tb-btn:hover { background: #4a4a4a; }
+.tb-btn.is-on { background: var(--ui-accent); color: #fff; }
+.tb-zoom { min-width: 52px; font-variant-numeric: tabular-nums; }
+.tb-hint { color: var(--ui-text-2); font-size: 11px; }
+
+.body { flex: 1; display: flex; min-height: 0; }
+
+/* ─── Bal panel: rétegek ─────────────────────────────────────── */
+.panel {
+  width: 232px;
+  flex: none;
+  background: var(--ui-panel);
+  border-right: 1px solid var(--ui-border);
+  overflow-y: auto;
+  padding: 8px 0 24px;
+}
+.panel-r {
+  border-right: none;
+  border-left: 1px solid var(--ui-border);
+  width: 248px;
+}
+.panel-title {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ui-text-2);
+  padding: 12px 12px 6px;
+}
+.layer {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%;
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.layer:hover { background: #363636; }
+.layer.is-sel { background: rgba(77,151,255,0.18); color: #fff; }
+.layer .hash { color: var(--ui-text-2); font-size: 10px; width: 16px; flex: none; }
+.layer .frame-ico { width: 12px; height: 12px; flex: none; color: var(--ui-text-2); }
+.layer.is-sel .frame-ico { color: var(--ui-accent); }
+
+/* ─── Jobb panel: inspector ──────────────────────────────────── */
+.insp { padding: 0 12px; }
+.insp-row {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11px;
+  padding: 5px 0;
+  color: var(--ui-text-2);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.insp-row b { color: var(--ui-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.swatch-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 11px; }
+.swatch {
+  width: 18px; height: 18px; border-radius: 4px; flex: none;
+  border: 1px solid rgba(255,255,255,0.15);
+}
+.swatch-row .name { color: var(--ui-text); }
+.swatch-row .hex { margin-left: auto; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+.type-row { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.type-row .sample { color: var(--ui-text); font-family: 'Roboto', sans-serif; }
+.type-row .meta { color: var(--ui-text-2); font-size: 10px; margin-top: 2px; }
+
+/* ─── Vászon ─────────────────────────────────────────────────── */
+.canvas {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--ui-bg);
+  background-image: radial-gradient(rgba(255,255,255,0.10) 1px, transparent 1px);
+  background-size: 24px 24px;
+  cursor: grab;
+}
+.canvas.is-panning { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+.node { position: absolute; }
+.node-label {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--ui-text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.node.is-sel .node-label { color: var(--ui-accent); }
+.node-label .tag {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(77,151,255,0.18);
+  color: var(--ui-accent);
+  font-size: 10px;
+}
+.node-size {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 8px);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--ui-accent);
+  color: #fff;
+  white-space: nowrap;
+  display: none;
+}
+.node.is-sel .node-size { display: block; }
+
+/* ─── Artboard: 390 × 844 ────────────────────────────────────── */
+.frame {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  background: var(--white);
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+  font-family: 'Roboto', sans-serif;
+  color: var(--ink);
+}
+.node.is-sel .frame { outline: 2px solid var(--ui-accent); outline-offset: 0; }
+
+/* ─── Natív keret: státuszsor + home indikátor ───────────────── */
+.native-header {
+  position: absolute; left: 0; top: 0;
+  width: 390px; height: 54px;
+  background: #fff;
+  z-index: 10;
+}
+.native-header.with-bar {
+  height: 102px;
+  border-bottom: 1px solid var(--line);
+}
+.nh-time {
+  position: absolute; left: 16px; top: 18px;
+  width: 75px; height: 22px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+  font-weight: 700; font-size: 17px;
+  text-align: center; line-height: 22px;
+  color: var(--ink-3);
+}
+.nh-right { position: absolute; right: 0; top: 0; width: 139.427px; height: 54px; }
+.nh-battery { position: absolute; left: 93px; top: 23px; width: 27.328px; height: 13px; }
+.nh-battery .border {
+  position: absolute; left: 0; top: 0; width: 25px; height: 13px;
+  opacity: 0.35; border-radius: 4.3px; border: 1px solid var(--ink-3);
+}
+.nh-battery .cap {
+  position: absolute; left: 26px; top: 4.78px; width: 1.328px; height: 4.075px;
+  background: var(--ink-3); opacity: 0.4; border-radius: 0 1px 1px 0;
+}
+.nh-battery .capacity {
+  position: absolute; left: 2px; top: 2px; width: 21px; height: 9px;
+  border-radius: 2.5px; background: var(--ink-3);
+}
+.nh-wifi, .nh-cell { position: absolute; background: var(--ink-3); }
+.nh-wifi {
+  left: 68.7px; top: 23.64px; width: 17.142px; height: 12.328px;
+  -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17 12"><path d="M8.5 2C4.6 2 1.3 3.4.6 4.1.2 4.5.2 5.1.6 5.5l1 1c.4.4 1 .4 1.4 0 .6-.6 3-1.9 5.5-1.9s4.9 1.3 5.5 1.9c.4.4 1 .4 1.4 0l1-1c.4-.4.4-1 0-1.4C15.7 3.4 12.4 2 8.5 2Zm0 4c-2.4 0-4.4 1-4.9 1.5-.4.4-.4 1 0 1.4l1 1c.4.4 1 .4 1.4 0 .4-.3 1.4-.9 2.5-.9s2.1.6 2.5.9c.4.4 1 .4 1.4 0l1-1c.4-.4.4-1 0-1.4C12.9 7 10.9 6 8.5 6Zm0 4c-1 0-1.7.4-2.1.7-.4.4-.4 1 0 1.4l1.4 1.4c.4.4 1 .4 1.4 0L10.6 12c.4-.4.4-1 0-1.4-.4-.3-1.1-.7-2.1-.7Z" fill="%23000"/></svg>') no-repeat center / contain;
+  mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17 12"><path d="M8.5 2C4.6 2 1.3 3.4.6 4.1.2 4.5.2 5.1.6 5.5l1 1c.4.4 1 .4 1.4 0 .6-.6 3-1.9 5.5-1.9s4.9 1.3 5.5 1.9c.4.4 1 .4 1.4 0l1-1c.4-.4.4-1 0-1.4C15.7 3.4 12.4 2 8.5 2Zm0 4c-2.4 0-4.4 1-4.9 1.5-.4.4-.4 1 0 1.4l1 1c.4.4 1 .4 1.4 0 .4-.3 1.4-.9 2.5-.9s2.1.6 2.5.9c.4.4 1 .4 1.4 0l1-1c.4-.4.4-1 0-1.4C12.9 7 10.9 6 8.5 6Zm0 4c-1 0-1.7.4-2.1.7-.4.4-.4 1 0 1.4l1.4 1.4c.4.4 1 .4 1.4 0L10.6 12c.4-.4.4-1 0-1.4-.4-.3-1.1-.7-2.1-.7Z" fill="%23000"/></svg>') no-repeat center / contain;
+}
+.nh-cell {
+  left: 42px; top: 23.54px; width: 19.2px; height: 12.226px;
+  -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19 12"><rect x="0" y="9" width="3" height="3" rx=".5" fill="%23000"/><rect x="5" y="6" width="3" height="6" rx=".5" fill="%23000"/><rect x="10" y="3" width="3" height="9" rx=".5" fill="%23000"/><rect x="15" y="0" width="3" height="12" rx=".5" fill="%23000"/></svg>') no-repeat center / contain;
+  mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19 12"><rect x="0" y="9" width="3" height="3" rx=".5" fill="%23000"/><rect x="5" y="6" width="3" height="6" rx=".5" fill="%23000"/><rect x="10" y="3" width="3" height="9" rx=".5" fill="%23000"/><rect x="15" y="0" width="3" height="12" rx=".5" fill="%23000"/></svg>') no-repeat center / contain;
+}
+.home-indicator {
+  position: absolute; left: 128px; bottom: 8px;
+  width: 134px; height: 5px;
+  border-radius: 100px;
+  background: var(--ink-3);
+  z-index: 10;
+}
+
+/* ─── Felső konténer (vissza + cím) ──────────────────────────── */
+.top-container { position: absolute; left: 0; top: 54px; width: 390px; height: 48px; z-index: 11; }
+.top-container .back-btn {
+  position: absolute; left: 16px; top: 4px;
+  width: 40px; height: 40px;
+  border: none; background: transparent; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-1);
+}
+.top-container .back-btn svg { width: 24px; height: 24px; }
+.top-container .title {
+  position: absolute; left: 122px; top: 14px;
+  width: 146px; height: 20px;
+  font-size: 16px; text-align: center; line-height: 20px;
+  color: var(--ink-2);
+}
+
+/* ─── Bejelentkezés képernyő ─────────────────────────────────── */
+.brand {
+  position: absolute; left: 16px; top: 94px;
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700; font-size: 22px; letter-spacing: 0.02em;
+  display: flex; align-items: center; justify-content: center;
+}
+.screen-title {
+  position: absolute; left: 16px; top: 158px;
+  width: 358px; height: 38px;
+  font-weight: 700; font-size: 32px; line-height: 38px;
+  color: var(--ink);
+}
+.screen-sub {
+  position: absolute; left: 16px; top: 202px;
+  width: 358px;
+  font-size: 16px; line-height: 20px;
+  color: var(--ink-2);
+}
+
+.input-block {
+  position: absolute; left: 16px;
+  width: 358px; height: 64px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.input-label { width: 358px; height: 20px; font-size: 16px; line-height: 20px; color: var(--ink-2); }
+.input-field {
+  width: 358px; height: 40px;
+  border-radius: var(--radius);
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  font-family: 'Roboto', sans-serif;
+  font-size: 16px; line-height: 20px;
+  color: var(--ink-1);
+  outline: none;
+}
+.input-field:focus { border: 2px solid var(--blue); padding: 9px 11px; }
+.input-field::placeholder { color: var(--ink-3); }
+.input-field:disabled { background: var(--fill-weak); border: 1px solid var(--line-weak); color: rgb(204,204,204); }
+.input-field.is-error { border: 2px solid var(--red); padding: 9px 11px; }
+
+.block-email { top: 244px; }
+.block-pw    { top: 328px; }
+
+.pw-wrap { position: relative; width: 358px; height: 40px; }
+.pw-wrap .input-field { width: 100%; padding-right: 44px; }
+.pw-wrap .input-field:focus { padding-right: 43px; }
+.eye-btn {
+  position: absolute; right: 8px; top: 50%;
+  transform: translateY(-50%);
+  width: 32px; height: 32px;
+  background: transparent; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--blue); padding: 0;
+}
+.eye-btn svg { width: 20px; height: 20px; }
+.eye-btn .i-off { display: none; }
+.eye-btn.is-on .i-off { display: block; }
+.eye-btn.is-on .i-on { display: none; }
+
+.forgot-link {
+  position: absolute; left: 16px; top: 402px;
+  width: 358px;
+  text-align: right;
+  font-size: 14px; line-height: 20px; font-weight: 500;
+  color: var(--blue);
+  background: none; border: none; padding: 0;
+  cursor: pointer;
+  font-family: 'Roboto', sans-serif;
+}
+
+.primary-btn {
+  width: 358px; height: 40px;
+  border-radius: var(--radius);
+  background: var(--blue);
+  border: none;
+  color: #fff;
+  font-family: 'Roboto', sans-serif;
+  font-weight: 700; font-size: 16px; line-height: 20px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 12px;
+}
+.primary-btn:disabled { background: var(--blue-weak); cursor: not-allowed; }
+.btn-login { position: absolute; left: 16px; top: 446px; }
+.primary-btn .spinner {
+  width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,0.5);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: none;
+}
+.primary-btn.is-loading .spinner { display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.error-row {
+  position: absolute; left: 16px; top: 498px;
+  width: 358px;
+  border-radius: var(--radius);
+  background: var(--red-weak);
+  padding: 10px 12px;
+  display: flex; align-items: flex-start; gap: 8px;
+  visibility: hidden;
+}
+.error-row.is-on { visibility: visible; }
+.error-row .icon { width: 20px; height: 20px; flex: none; color: var(--red); }
+.error-row .label { font-size: 14px; line-height: 20px; color: var(--red); }
+
+.or-divider {
+  position: absolute; left: 16px; top: 620px;
+  width: 358px; text-align: center;
+  font-weight: 700; font-size: 16px; line-height: 20px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.signup-hint {
+  position: absolute; left: 16px; top: 664px;
+  width: 358px; text-align: center;
+  font-size: 16px; line-height: 20px;
+  color: var(--ink-2);
+}
+.secondary-btn {
+  position: absolute; left: 16px; top: 696px;
+  width: 358px; height: 40px;
+  border: 1px solid var(--blue);
+  background: #fff;
+  color: var(--blue);
+  border-radius: var(--radius);
+  font-family: 'Roboto', sans-serif;
+  font-weight: 700; font-size: 16px; line-height: 20px;
+  cursor: pointer;
+  padding: 10px 12px;
+}
+
+/* ─── Elfelejtett jelszó képernyő ────────────────────────────── */
+.page-title {
+  position: absolute; left: 16px; top: 134px;
+  font-weight: 700; font-size: 32px; line-height: 38px;
+  color: var(--ink);
+}
+.page-lead {
+  position: absolute; left: 16px; top: 184px;
+  width: 358px;
+  font-size: 16px; line-height: 22px;
+  color: var(--ink-2);
+}
+.block-reset { top: 264px; }
+.bottom-container { position: absolute; left: 0; top: 764px; width: 390px; height: 48px; z-index: 11; }
+.bottom-container .primary-btn { position: absolute; left: 16px; top: 4px; }
+
+/* ─── Visszaigazoló képernyő ─────────────────────────────────── */
+.success-icon {
+  position: absolute; left: 149px; top: 263px;
+  width: 92px; height: 92px;
+  color: var(--green);
+}
+.success-icon svg { width: 92px; height: 92px; }
+.success-title {
+  position: absolute; left: 16px; top: 387px;
+  width: 358px; text-align: center;
+  font-weight: 700; font-size: 32px; line-height: 38px;
+  color: var(--ink);
+}
+.success-lead {
+  position: absolute; left: 32px; top: 437px;
+  width: 326px; text-align: center;
+  font-size: 16px; line-height: 22px;
+  color: var(--ink-2);
+}
+.success-mail {
+  position: absolute; left: 32px; top: 505px;
+  width: 326px; text-align: center;
+  font-size: 16px; line-height: 20px; font-weight: 500;
+  color: var(--ink-1);
+}
+.link-btn {
+  position: absolute; left: 16px; top: 561px;
+  width: 358px; height: 20px;
+  background: none; border: none;
+  font-family: 'Roboto', sans-serif;
+  font-size: 16px; line-height: 20px; font-weight: 500;
+  color: var(--blue);
+  cursor: pointer;
+}
+
+/* ─── Bejelentkezve képernyő ─────────────────────────────────── */
+.logged-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 16px;
+}
+.logged-bar .logged-email { font-size: 16px; line-height: 20px; color: var(--ink-2); }
+.logged-bar .logout-btn {
+  width: 40px; height: 40px;
+  border: none; background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--ink-1); padding: 0;
+}
+.logged-bar .logout-btn svg { width: 24px; height: 24px; }
+.welcome-title {
+  position: absolute; left: 16px; top: 158px;
+  font-weight: 700; font-size: 32px; line-height: 38px;
+  color: var(--ink);
+}
+.welcome-sub {
+  position: absolute; left: 16px; top: 202px;
+  width: 358px; font-size: 16px; line-height: 22px;
+  color: var(--ink-2);
+}
+.placeholder-card {
+  position: absolute; left: 16px;
+  width: 358px; height: 88px;
+  border-radius: 12px;
+  background: var(--fill-weak);
+  border: 1px solid var(--line-weak);
+}
+.placeholder-card.c1 { top: 272px; }
+.placeholder-card.c2 { top: 376px; }
+.placeholder-card.c3 { top: 480px; }
+
+/* Billentyűzet-jelzés (Figma-annotáció a fókusz állapothoz) */
+.kbd-hint {
+  position: absolute; left: 0; bottom: 0;
+  width: 390px; height: 291px;
+  background: rgb(214,216,222);
+  border-top: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--ink-2);
+  letter-spacing: 0.04em;
+  z-index: 9;
+}
+</style>
+</head>
+<body>
+
+<!-- Ikon-definíciók -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24">
+      <path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M8 12h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-check-circle" viewBox="0 0 20 20">
+      <path d="M 8.6 11.8 L 6.45 9.65 C 6.267 9.467 6.033 9.375 5.75 9.375 C 5.467 9.375 5.233 9.467 5.05 9.65 C 4.867 9.833 4.775 10.067 4.775 10.35 C 4.775 10.633 4.867 10.867 5.05 11.05 L 7.9 13.9 C 8.1 14.1 8.333 14.2 8.6 14.2 C 8.867 14.2 9.1 14.1 9.3 13.9 L 14.95 8.25 C 15.133 8.067 15.225 7.833 15.225 7.55 C 15.225 7.267 15.133 7.033 14.95 6.85 C 14.767 6.667 14.533 6.575 14.25 6.575 C 13.967 6.575 13.733 6.667 13.55 6.85 L 8.6 11.8 Z M 10 20 C 8.617 20 7.317 19.737 6.1 19.212 C 4.883 18.688 3.825 17.975 2.925 17.075 C 2.025 16.175 1.313 15.117 0.788 13.9 C 0.262 12.683 0 11.383 0 10 C 0 8.617 0.262 7.317 0.788 6.1 C 1.313 4.883 2.025 3.825 2.925 2.925 C 3.825 2.025 4.883 1.313 6.1 0.788 C 7.317 0.262 8.617 0 10 0 C 11.383 0 12.683 0.262 13.9 0.788 C 15.117 1.313 16.175 2.025 17.075 2.925 C 17.975 3.825 18.688 4.883 19.212 6.1 C 19.737 7.317 20 8.617 20 10 C 20 11.383 19.737 12.683 19.212 13.9 C 18.688 15.117 17.975 16.175 17.075 17.075 C 16.175 17.975 15.117 18.688 13.9 19.212 C 12.683 19.737 11.383 20 10 20 Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 20 20">
+      <path d="M10 0a10 10 0 1 0 0 20A10 10 0 0 0 10 0Zm0 15a1.2 1.2 0 1 1 0-2.4A1.2 1.2 0 0 1 10 15Zm1-4.2a1 1 0 0 1-2 0V5.4a1 1 0 0 1 2 0v5.4Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-frame" viewBox="0 0 12 12">
+      <path d="M3 0v3H0v1h3v4H0v1h3v3h1V9h4v3h1V9h3V8H9V4h3V3H9V0H8v3H4V0H3Zm1 4h4v4H4V4Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <polyline points="16 17 21 12 16 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <line x1="21" y1="12" x2="9" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- ─── Eszköztár ─────────────────────────────────────────── -->
+  <header class="toolbar">
+    <div class="tb-mark">T</div>
+    <div class="tb-file">TESZT — Bejelentkezés <span>/ Mobil app</span></div>
+    <div class="tb-spacer"></div>
+    <div class="tb-hint">Húzás: mozgatás · Görgő: függőleges · ⌘/Ctrl + görgő: nagyítás</div>
+    <div class="tb-group">
+      <button class="tb-btn" id="zoom-out" title="Kicsinyítés (−)">−</button>
+      <button class="tb-btn tb-zoom" id="zoom-val" title="100% (0)">100%</button>
+      <button class="tb-btn" id="zoom-in" title="Nagyítás (+)">+</button>
+    </div>
+    <div class="tb-group">
+      <button class="tb-btn" id="fit-btn" title="Illesztés a nézetbe (1)">Illesztés</button>
+    </div>
+  </header>
+
+  <div class="body">
+
+    <!-- ─── Rétegek ─────────────────────────────────────────── -->
+    <aside class="panel" id="layers">
+      <div class="panel-title">Oldal</div>
+      <button class="layer is-sel" style="cursor:default"><svg class="frame-ico"><use href="#i-frame"/></svg> Bejelentkezés</button>
+      <div class="panel-title">Rétegek</div>
+      <div id="layer-list"></div>
+    </aside>
+
+    <!-- ─── Vászon ──────────────────────────────────────────── -->
+    <main class="canvas" id="canvas">
+      <div class="world" id="world"></div>
+    </main>
+
+    <!-- ─── Inspector ───────────────────────────────────────── -->
+    <aside class="panel panel-r">
+      <div class="panel-title">Kijelölés</div>
+      <div class="insp">
+        <div class="insp-row"><span>Név</span><b id="i-name">01 Bejelentkezés — alap</b></div>
+        <div class="insp-row"><span>Szélesség</span><b>390</b></div>
+        <div class="insp-row"><span>Magasság</span><b>844</b></div>
+        <div class="insp-row"><span>Margó</span><b>16</b></div>
+        <div class="insp-row"><span>Rács</span><b>4 pt</b></div>
+      </div>
+
+      <div class="panel-title">Színek</div>
+      <div class="insp">
+        <div class="swatch-row"><span class="swatch" style="background:#4D97FF"></span><span class="name">Primary</span><span class="hex">#4D97FF</span></div>
+        <div class="swatch-row"><span class="swatch" style="background:#CCE1FF"></span><span class="name">Primary disabled</span><span class="hex">#CCE1FF</span></div>
+        <div class="swatch-row"><span class="swatch" style="background:#34A853"></span><span class="name">Success</span><span class="hex">#34A853</span></div>
+        <div class="swatch-row"><span class="swatch" style="background:#D93025"></span><span class="name">Error</span><span class="hex">#D93025</span></div>
+        <div class="swatch-row"><span class="swatch" style="background:#1A1A1A"></span><span class="name">Ink</span><span class="hex">#1A1A1A</span></div>
+        <div class="swatch-row"><span class="swatch" style="background:#666666"></span><span class="name">Ink muted</span><span class="hex">#666666</span></div>
+        <div class="swatch-row"><span class="swatch" style="background:#BFBFBF"></span><span class="name">Border</span><span class="hex">#BFBFBF</span></div>
+      </div>
+
+      <div class="panel-title">Tipográfia</div>
+      <div class="insp">
+        <div class="type-row">
+          <div class="sample" style="font-weight:700;font-size:20px;line-height:24px">Címsor</div>
+          <div class="meta">Roboto Bold · 32 / 38</div>
+        </div>
+        <div class="type-row">
+          <div class="sample" style="font-size:15px">Törzsszöveg</div>
+          <div class="meta">Roboto Regular · 16 / 20</div>
+        </div>
+        <div class="type-row">
+          <div class="sample" style="font-weight:700;font-size:14px">Gomb felirat</div>
+          <div class="meta">Roboto Bold · 16 / 20</div>
+        </div>
+        <div class="type-row">
+          <div class="sample" style="font-size:13px;color:#9b9b9b">Segédszöveg</div>
+          <div class="meta">Roboto Regular · 14 / 20</div>
+        </div>
+      </div>
+
+      <div class="panel-title">Komponensek</div>
+      <div class="insp">
+        <div class="insp-row"><span>Input</span><b>358 × 40 · r8</b></div>
+        <div class="insp-row"><span>Gomb</span><b>358 × 40 · r8</b></div>
+        <div class="insp-row"><span>Státuszsor</span><b>390 × 54</b></div>
+        <div class="insp-row"><span>Alsó konténer</span><b>390 × 48</b></div>
+      </div>
+    </aside>
+
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   Képernyők (artboardok) — 390 × 844
+   ══════════════════════════════════════════════════════════════ */
+
+const statusBar = (withBar) => `
+  <div class="native-header${withBar ? ' with-bar' : ''}">
+    <div class="nh-time">9:41</div>
+    <div class="nh-right">
+      <div class="nh-cell"></div>
+      <div class="nh-wifi"></div>
+      <div class="nh-battery"><div class="border"></div><div class="cap"></div><div class="capacity"></div></div>
+    </div>
+  </div>`;
+
+const homeBar = `<div class="home-indicator"></div>`;
+
+const eyeIcon = `
+  <svg class="i-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle>
+  </svg>
+  <svg class="i-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 12s3.5-7 10-7c2 0 3.7.6 5.1 1.5M22 12s-3.5 7-10 7c-2 0-3.7-.6-5.1-1.5"></path>
+    <path d="M4 4l16 16"></path>
+  </svg>`;
+
+/**
+ * Bejelentkezés képernyő.
+ * @param o.email        előre kitöltött email
+ * @param o.pw           előre kitöltött jelszó
+ * @param o.state        '' | 'loading' | 'error'
+ * @param o.showPw       jelszó látható-e
+ * @param o.keyboard     megjelenjen-e a billentyűzet-annotáció
+ */
+function loginScreen(o = {}) {
+  const filled = !!(o.email && o.pw);
+  return `
+  ${statusBar(false)}
+  <div class="brand">T</div>
+  <div class="screen-title">Bejelentkezés</div>
+  <div class="screen-sub">Lépj be a fiókodba a folytatáshoz.</div>
+
+  <div class="input-block block-email">
+    <label class="input-label" for="${o.id}-email">Email cím</label>
+    <input class="input-field${o.state === 'error' ? ' is-error' : ''}" id="${o.id}-email" type="email"
+           placeholder="nev@email.hu" value="${o.email || ''}"
+           autocomplete="off" spellcheck="false" ${o.state === 'loading' ? 'disabled' : ''}>
+  </div>
+
+  <div class="input-block block-pw">
+    <label class="input-label" for="${o.id}-pw">Jelszó</label>
+    <div class="pw-wrap">
+      <input class="input-field${o.state === 'error' ? ' is-error' : ''}" id="${o.id}-pw"
+             type="${o.showPw ? 'text' : 'password'}" value="${o.pw || ''}"
+             autocomplete="off" ${o.state === 'loading' ? 'disabled' : ''}>
+      <button class="eye-btn${o.showPw ? ' is-on' : ''}" type="button" data-eye="${o.id}"
+              aria-label="Jelszó megjelenítése">${eyeIcon}</button>
+    </div>
+  </div>
+
+  <button class="forgot-link" type="button" data-goto="5">Elfelejtetted a jelszavad?</button>
+
+  <button class="primary-btn btn-login${o.state === 'loading' ? ' is-loading' : ''}" id="${o.id}-submit"
+          ${filled && o.state !== 'loading' ? '' : 'disabled'}>
+    <span class="spinner"></span>
+    <span>${o.state === 'loading' ? 'Bejelentkezés…' : 'Bejelentkezés'}</span>
+  </button>
+
+  <div class="error-row${o.state === 'error' ? ' is-on' : ''}" id="${o.id}-error">
+    <span class="icon"><svg viewBox="0 0 20 20" width="20" height="20"><use href="#i-alert"/></svg></span>
+    <span class="label">Hibás email cím vagy jelszó. Próbáld újra.</span>
+  </div>
+
+  <div class="or-divider">VAGY</div>
+  <div class="signup-hint">Ha még nincs fiókod</div>
+  <button class="secondary-btn" type="button">Regisztráció</button>
+
+  ${o.keyboard ? '<div class="kbd-hint">▮ rendszer-billentyűzet</div>' : ''}
+  ${homeBar}`;
+}
+
+function forgotScreen() {
+  return `
+  ${statusBar(true)}
+  <div class="top-container">
+    <button class="back-btn" type="button" data-goto="0" aria-label="Vissza"><svg><use href="#i-arrow-left"/></svg></button>
+    <div class="title">Bejelentkezés</div>
+  </div>
+  <div class="page-title">Elfelejtett jelszó</div>
+  <div class="page-lead">Add meg a fiókodhoz tartozó email címet, és küldünk egy linket, amivel új jelszót állíthatsz be.</div>
+  <div class="input-block block-reset">
+    <label class="input-label" for="reset-email">Email cím</label>
+    <input class="input-field" id="reset-email" type="email" placeholder="nev@email.hu" autocomplete="off">
+  </div>
+  <div class="bottom-container">
+    <button class="primary-btn" type="button" data-goto="6"><span>Link küldése</span></button>
+  </div>
+  ${homeBar}`;
+}
+
+function sentScreen() {
+  return `
+  ${statusBar(true)}
+  <div class="top-container">
+    <button class="back-btn" type="button" data-goto="5" aria-label="Vissza"><svg><use href="#i-arrow-left"/></svg></button>
+    <div class="title">Bejelentkezés</div>
+  </div>
+  <div class="success-icon"><svg viewBox="0 0 20 20"><use href="#i-check-circle"/></svg></div>
+  <div class="success-title">Elküldtük a linket</div>
+  <div class="success-lead">Nézd meg a postaládád, és a kapott linkkel állíts be új jelszót.</div>
+  <div class="success-mail">teszt.user@email.com</div>
+  <button class="link-btn" type="button" data-goto="0">Vissza a bejelentkezéshez</button>
+  ${homeBar}`;
+}
+
+function loggedInScreen() {
+  return `
+  ${statusBar(true)}
+  <div class="top-container logged-bar">
+    <span class="logged-email">teszt.user@email.com</span>
+    <button class="logout-btn" type="button" aria-label="Kijelentkezés"><svg><use href="#i-logout"/></svg></button>
+  </div>
+  <div class="welcome-title">Szia, Teszt!</div>
+  <div class="welcome-sub">Sikeresen bejelentkeztél a TESZT alkalmazásba.</div>
+  <div class="placeholder-card c1"></div>
+  <div class="placeholder-card c2"></div>
+  <div class="placeholder-card c3"></div>
+  ${homeBar}`;
+}
+
+/* ── Artboardok elrendezése a vásznon ─────────────────────────── */
+const GAP_X = 120, GAP_Y = 160, W = 390, H = 844, COLS = 4;
+
+const frames = [
+  { name: '01 Bejelentkezés — alap',      tag: 'interaktív', html: () => loginScreen({ id: 'live' }) },
+  { name: '02 Bejelentkezés — kitöltve',  html: () => loginScreen({ id: 's2', email: 'teszt.user@email.com', pw: 'Teszt1234' }) },
+  { name: '03 Jelszó — látható',          html: () => loginScreen({ id: 's3', email: 'teszt.user@email.com', pw: 'Teszt1234', showPw: true, keyboard: true }) },
+  { name: '04 Bejelentkezés — betöltés',  html: () => loginScreen({ id: 's4', email: 'teszt.user@email.com', pw: 'Teszt1234', state: 'loading' }) },
+  { name: '05 Hibás belépés',             html: () => loginScreen({ id: 's5', email: 'teszt.user@email.com', pw: 'Rosszjelszo', state: 'error' }) },
+  { name: '06 Elfelejtett jelszó',        html: forgotScreen },
+  { name: '07 Link elküldve',             html: sentScreen },
+  { name: '08 Belépve',                   html: loggedInScreen },
+];
+
+const world = document.getElementById('world');
+const layerList = document.getElementById('layer-list');
+const iName = document.getElementById('i-name');
+
+frames.forEach((f, i) => {
+  const x = (i % COLS) * (W + GAP_X);
+  const y = Math.floor(i / COLS) * (H + GAP_Y);
+  f.x = x; f.y = y;
+
+  const node = document.createElement('div');
+  node.className = 'node';
+  node.dataset.idx = i;
+  node.style.left = x + 'px';
+  node.style.top = y + 'px';
+  node.style.width = W + 'px';
+  node.style.height = H + 'px';
+  node.innerHTML =
+    `<div class="node-label">${f.name}${f.tag ? `<span class="tag">${f.tag}</span>` : ''}</div>` +
+    `<div class="frame">${f.html()}</div>` +
+    `<div class="node-size">390 × 844</div>`;
+  world.appendChild(node);
+
+  const layer = document.createElement('button');
+  layer.className = 'layer';
+  layer.dataset.idx = i;
+  layer.innerHTML = `<svg class="frame-ico"><use href="#i-frame"/></svg> ${f.name}`;
+  layer.addEventListener('click', () => { select(i); focusFrame(i); });
+  layerList.appendChild(layer);
+});
+
+/* ── Kijelölés ────────────────────────────────────────────────── */
+let selected = 0;
+function select(i) {
+  selected = i;
+  document.querySelectorAll('.node').forEach(n => n.classList.toggle('is-sel', +n.dataset.idx === i));
+  document.querySelectorAll('#layer-list .layer').forEach(l => l.classList.toggle('is-sel', +l.dataset.idx === i));
+  iName.textContent = frames[i].name;
+}
+
+world.addEventListener('mousedown', e => {
+  const node = e.target.closest('.node');
+  if (node) select(+node.dataset.idx);
+});
+
+/* ── Pásztázás + nagyítás ─────────────────────────────────────── */
+const canvas = document.getElementById('canvas');
+let scale = 1, tx = 0, ty = 0;
+const MIN = 0.08, MAX = 3;
+
+function apply() {
+  world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  document.getElementById('zoom-val').textContent = Math.round(scale * 100) + '%';
+}
+
+function zoomAt(cx, cy, next) {
+  next = Math.min(MAX, Math.max(MIN, next));
+  // A kurzor alatti pont a helyén marad.
+  tx = cx - (cx - tx) * (next / scale);
+  ty = cy - (cy - ty) * (next / scale);
+  scale = next;
+  apply();
+}
+
+function contentBounds() {
+  const cols = Math.min(COLS, frames.length);
+  const rows = Math.ceil(frames.length / COLS);
+  return { w: cols * W + (cols - 1) * GAP_X, h: rows * H + (rows - 1) * GAP_Y };
+}
+
+function fit() {
+  const b = contentBounds();
+  const r = canvas.getBoundingClientRect();
+  const pad = 96;
+  scale = Math.min((r.width - pad) / b.w, (r.height - pad) / b.h, MAX);
+  tx = (r.width - b.w * scale) / 2;
+  ty = (r.height - b.h * scale) / 2 + 20 * scale;
+  apply();
+}
+
+function focusFrame(i) {
+  const f = frames[i];
+  const r = canvas.getBoundingClientRect();
+  const target = Math.min(MAX, Math.max(scale, Math.min((r.height - 120) / H, 1)));
+  scale = target;
+  tx = r.width / 2 - (f.x + W / 2) * scale;
+  ty = r.height / 2 - (f.y + H / 2) * scale;
+  apply();
+}
+
+let panning = false, sx = 0, sy = 0, spaceDown = false;
+canvas.addEventListener('mousedown', e => {
+  const onInteractive = e.target.closest('input, button, textarea, select');
+  const onNode = e.target.closest('.node');
+  // Beviteli mezőn és gombon nem pásztázunk; üres vásznon, középső gombbal
+  // vagy lenyomott szóközzel viszont igen.
+  if (onInteractive && !spaceDown) return;
+  if (onNode && e.button === 0 && !spaceDown) return;
+  panning = true;
+  sx = e.clientX - tx;
+  sy = e.clientY - ty;
+  canvas.classList.add('is-panning');
+  e.preventDefault();
+});
+window.addEventListener('mousemove', e => {
+  if (!panning) return;
+  tx = e.clientX - sx;
+  ty = e.clientY - sy;
+  apply();
+});
+window.addEventListener('mouseup', () => { panning = false; canvas.classList.remove('is-panning'); });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey) {
+    zoomAt(e.clientX - r.left, e.clientY - r.top, scale * Math.exp(-e.deltaY * 0.01));
+  } else {
+    tx -= e.shiftKey ? e.deltaY : e.deltaX;
+    ty -= e.shiftKey ? 0 : e.deltaY;
+    apply();
+  }
+}, { passive: false });
+
+document.getElementById('zoom-in').addEventListener('click', () => {
+  const r = canvas.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, scale * 1.25);
+});
+document.getElementById('zoom-out').addEventListener('click', () => {
+  const r = canvas.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, scale / 1.25);
+});
+document.getElementById('zoom-val').addEventListener('click', () => {
+  const r = canvas.getBoundingClientRect();
+  zoomAt(r.width / 2, r.height / 2, 1);
+});
+document.getElementById('fit-btn').addEventListener('click', fit);
+
+window.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.code === 'Space') { spaceDown = true; canvas.style.cursor = 'grab'; }
+  if (e.key === '1') fit();
+  if (e.key === '0') { const r = canvas.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1); }
+  if (e.key === '+' || e.key === '=') { const r = canvas.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, scale * 1.25); }
+  if (e.key === '-') { const r = canvas.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, scale / 1.25); }
+});
+window.addEventListener('keyup', e => { if (e.code === 'Space') { spaceDown = false; canvas.style.cursor = ''; } });
+window.addEventListener('resize', () => { if (!panning) fit(); });
+
+/* ── Prototípus-viselkedés az 01-es kereten ───────────────────── */
+const liveEmail = document.getElementById('live-email');
+const livePw = document.getElementById('live-pw');
+const liveSubmit = document.getElementById('live-submit');
+const liveError = document.getElementById('live-error');
+const DEMO = { email: 'teszt.user@email.com', pw: 'Teszt1234' };
+
+function refreshLive() {
+  liveSubmit.disabled = !(liveEmail.value.trim() && livePw.value);
+}
+[liveEmail, livePw].forEach(el => el.addEventListener('input', () => {
+  liveError.classList.remove('is-on');
+  liveEmail.classList.remove('is-error');
+  livePw.classList.remove('is-error');
+  refreshLive();
+}));
+
+liveSubmit.addEventListener('click', () => {
+  liveSubmit.classList.add('is-loading');
+  liveSubmit.disabled = true;
+  liveSubmit.querySelector('span:last-child').textContent = 'Bejelentkezés…';
+  setTimeout(() => {
+    liveSubmit.classList.remove('is-loading');
+    liveSubmit.querySelector('span:last-child').textContent = 'Bejelentkezés';
+    const ok = liveEmail.value.trim().toLowerCase() === DEMO.email && livePw.value === DEMO.pw;
+    if (ok) {
+      select(7);
+      focusFrame(7);
+    } else {
+      liveError.classList.add('is-on');
+      liveEmail.classList.add('is-error');
+      livePw.classList.add('is-error');
+    }
+    refreshLive();
+  }, 1200);
+});
+
+// Jelszó láthatóság — minden kereten
+document.querySelectorAll('[data-eye]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const input = document.getElementById(btn.dataset.eye + '-pw');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.classList.toggle('is-on', show);
+    btn.setAttribute('aria-label', show ? 'Jelszó elrejtése' : 'Jelszó megjelenítése');
+  });
+});
+
+// Keretek közti ugrás (vissza gombok, linkek)
+document.querySelectorAll('[data-goto]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const idx = +btn.dataset.goto;
+    select(idx);
+    focusFrame(idx);
+  });
+});
+
+select(0);
+fit();
+</script>
+</body>
+</html>
